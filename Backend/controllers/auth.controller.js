@@ -1,4 +1,3 @@
-
 import { registerUserService } from "../services/auth.service.js";
 
 // Register a new user
@@ -23,15 +22,7 @@ export const registerUserController = async (req, res, next) => {
       },
     });
   } catch (error) {
-    // 4. Handle duplicate email
-    if (error.code === "EMAIL_ALREADY_EXISTS") {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists.",
-      });
-    }
-
-    // 5. Pass unexpected errors to error-handling middleware
+    // Forward errors to global error-handling middleware
     next(error);
   }
 };

@@ -4,9 +4,11 @@ import helmet from "helmet";
 import morgan from "morgan";
 
 import config from "./configs/config.js";
+import errorMiddleware from "./middlewares/error.middleware.js";
 
 // APIs
 import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -32,5 +34,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // API Routes
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
+
+// Global error-handling middleware
+app.use(errorMiddleware);
 
 export default app;
