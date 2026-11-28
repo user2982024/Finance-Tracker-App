@@ -1,4 +1,7 @@
-import { registerUserService } from "../services/auth.service.js";
+import {
+  registerUserService,
+  loginUserService,
+} from "../services/auth.service.js";
 
 // Register a new user
 export const registerUserController = async (req, res, next) => {
@@ -20,6 +23,49 @@ export const registerUserController = async (req, res, next) => {
       data: {
         user,
       },
+    });
+  } catch (error) {
+    // Forward errors to global error-handling middleware
+    next(error);
+  }
+};
+
+// Login an existing user
+export const loginUserController = async (req, res, next) => {
+  try {
+    // 1. Extract validated login credentials
+    const { email, password } = req.body;
+
+    // 2. Verify credentials through the login service
+    const { userId, user } = await loginUserService({
+      email,
+      password,
+    });
+
+    // 3. Regenerate the session ID to prevent session fixation
+    req.session.regenerate((error) => {
+      if (error) {
+        return next(error);
+      }
+
+      // 4. Store only the authenticated user's ID in the session
+      req.session.userId = userId;
+
+      // 5. Explicitly save the session before responding
+      req.session.save((error) => {
+        if (error) {
+          return next(error);
+        }
+
+        // 6. Return the successful login response
+        return res.status(200).json({
+          success: true,
+          message: "Login successful.",
+          data: {
+            user,
+          },
+        });
+      });
     });
   } catch (error) {
     // Forward errors to global error-handling middleware
