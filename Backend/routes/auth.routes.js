@@ -9,6 +9,7 @@ import {
   registerUserController,
   loginUserController,
   getCurrentUserController,
+  logoutUserController,
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -21,5 +22,8 @@ router.post("/login", validate(loginUserSchema), loginUserController);
 
 // GET /api/auth/me
 router.get("/me", getCurrentUserController);
+
+// POST /api/auth/logout
+router.post("/logout", logoutUserController);
 
 export default router;

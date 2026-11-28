@@ -123,3 +123,33 @@ export const getCurrentUserController = async (req, res, next) => {
     next(error);
   }
 };
+
+ // Logout the currently authenticated user 
+ // Controller only is enough for this operation
+export const logoutUserController = async (req, res, next) => {
+  try {
+    // 1. Destroy the server-side session
+    req.session.destroy((error) => {
+      if (error) {
+        return next(error);
+      }
+
+      // 2. Clear the session cookie from the browser
+      res.clearCookie("finance.sid", {
+        httpOnly: true,
+        secure: config.nodeEnv === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+
+      // 3. Send the successful logout response
+      return res.status(200).json({
+        success: true,
+        message: "Logout successful.",
+      });
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
