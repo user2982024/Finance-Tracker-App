@@ -5,6 +5,7 @@ import morgan from "morgan";
 
 import config from "./configs/config.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
+import sessionMiddleware from "./configs/session.js";
 
 // APIs
 import healthRoutes from "./routes/health.routes.js";
@@ -31,6 +32,9 @@ if (config.nodeEnv === "development") {
 // Body parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Session middleware
+app.use(sessionMiddleware);
 
 // API Routes
 app.use("/api/health", healthRoutes);

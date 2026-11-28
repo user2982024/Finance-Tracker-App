@@ -30,3 +30,27 @@ export const registerUserSchema = z
       .max(128, "Password cannot exceed 128 characters"),
   })
   .strict();
+
+
+export const loginUserSchema = z
+  .object({
+    // 1. Email Address
+    email: z
+      .string({
+        error: "Email address is required",
+      })
+      .trim()
+      .email("Please provide a valid email address")
+      .max(254, "Email address cannot exceed 254 characters")
+      .transform((email) => email.toLowerCase()),
+
+    // 2. Password
+    password: z
+      .string({
+        error: "Password is required",
+      })
+      .min(1, "Password is required")
+      .max(128, "Password cannot exceed 128 characters"),
+  })
+  .strict();
+

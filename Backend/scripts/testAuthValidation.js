@@ -110,3 +110,61 @@ assert.ok(Array.isArray(invalidRes.responseBody.errors));
 console.log("Test 7: Middleware rejects invalid data and returns HTTP 400.");
 
 console.log("\nAll Auth Validation tests passed!");
+
+
+
+import { loginUserSchema } from "../validators/auth.validator.js";
+
+// Test 9: Valid login data
+const validLogin = loginUserSchema.safeParse({
+  email: "ABRAR@example.com",
+  password: "Short123",
+});
+
+assert.equal(validLogin.success, true);
+console.log("Test 9: Valid login data accepted.");
+
+// Test 10: Login email normalization
+assert.equal(validLogin.data.email, "abrar@example.com");
+console.log("Test 10: Login email normalized correctly.");
+
+// Test 11: Empty password rejected
+const emptyPassword = loginUserSchema.safeParse({
+  email: "abrar@example.com",
+  password: "",
+});
+
+assert.equal(emptyPassword.success, false);
+console.log("Test 11: Empty login password rejected.");
+
+// Test 12: Invalid login email rejected
+const invalidLoginEmail = loginUserSchema.safeParse({
+  email: "invalid-email",
+  password: "SecurePassword123!",
+});
+
+assert.equal(invalidLoginEmail.success, false);
+console.log("Test 12: Invalid login email rejected.");
+
+// Test 13: Unexpected login fields rejected
+const extraLoginField = loginUserSchema.safeParse({
+  email: "abrar@example.com",
+  password: "SecurePassword123!",
+  role: "admin",
+});
+
+assert.equal(extraLoginField.success, false);
+console.log("Test 13: Unexpected login fields rejected.");
+
+// Test 14: Login password is not modified
+const originalPassword = "  SecurePassword123!  ";
+
+const unchangedPassword = loginUserSchema.safeParse({
+  email: "abrar@example.com",
+  password: originalPassword,
+});
+
+assert.equal(unchangedPassword.success, true);
+assert.equal(unchangedPassword.data.password, originalPassword);
+
+console.log("Test 14: Login password preserved exactly.");
