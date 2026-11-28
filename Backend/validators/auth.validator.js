@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+export const registerUserSchema = z
+  .object({
+    // 1. Full Name
+    fullName: z
+      .string({
+        error: "Full name is required",
+      })
+      .trim()
+      .min(2, "Full name must contain at least 2 characters")
+      .max(80, "Full name cannot exceed 80 characters"),
+
+    // 2. Email Address
+    email: z
+      .string({
+        error: "Email address is required",
+      })
+      .trim()
+      .email("Please provide a valid email address")
+      .max(254, "Email address cannot exceed 254 characters")
+      .transform((email) => email.toLowerCase()),
+
+    // 3. Password
+    password: z
+      .string({
+        error: "Password is required",
+      })
+      .min(12, "Password must contain at least 12 characters")
+      .max(128, "Password cannot exceed 128 characters"),
+  })
+  .strict();
