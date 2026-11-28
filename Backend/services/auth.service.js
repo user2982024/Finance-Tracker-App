@@ -51,7 +51,6 @@ export const registerUserService = async ({ fullName, email, password }) => {
   }
 };
 
-
 export const loginUserService = async ({ email, password }) => {
     // Normalize the email address to ensure case-insensitive comparison.
     const normalizedEmail = email.trim().toLowerCase();
@@ -117,3 +116,11 @@ export const loginUserService = async ({ email, password }) => {
     };
 };
 
+export const getCurrentUserService = async (userId) => {
+  const user = await User.findOne({
+    _id: userId,
+    status: "active",
+  });
+
+  return user;
+};
