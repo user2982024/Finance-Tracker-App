@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -49,13 +48,25 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
-    emailVerificationTokenHash: {
+    emailVerificationCodeHash: {
       type: String,
       select: false,
     },
 
     emailVerificationExpiresAt: {
       type: Date,
+      select: false,
+    },
+
+    emailVerificationAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
+    emailVerificationSentAt: {
+      type: Date,
+      default: null,
       select: false,
     },
 
@@ -100,15 +111,19 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
     versionKey: false,
     collection: "users",
-  }
+  },
 );
 
 // Remove sensitive fields from JSON responses.
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.passwordHash;
-    delete ret.emailVerificationTokenHash;
+
+    delete ret.emailVerificationCodeHash;
     delete ret.emailVerificationExpiresAt;
+    delete ret.emailVerificationAttempts;
+    delete ret.emailVerificationSentAt;
+
     delete ret.passwordResetTokenHash;
     delete ret.passwordResetExpiresAt;
 
