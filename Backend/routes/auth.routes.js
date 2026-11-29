@@ -1,10 +1,13 @@
 import express from "express";
 
 import validate from "../middlewares/validate.middleware.js";
+import { requireAuth } from "../middlewares/auth.middleware.js";
+
 import {
   registerUserSchema,
   loginUserSchema,
 } from "../validators/auth.validator.js";
+
 import {
   registerUserController,
   loginUserController,
@@ -21,7 +24,7 @@ router.post("/register", validate(registerUserSchema), registerUserController);
 router.post("/login", validate(loginUserSchema), loginUserController);
 
 // GET /api/auth/me
-router.get("/me", getCurrentUserController);
+router.get("/me", requireAuth, getCurrentUserController);
 
 // POST /api/auth/logout
 router.post("/logout", logoutUserController);

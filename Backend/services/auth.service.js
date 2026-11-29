@@ -115,12 +115,3 @@ export const loginUserService = async ({ email, password }) => {
         user: user.toJSON(),
     };
 };
-
-export const getCurrentUserService = async (userId) => {
-  const user = await User.findOne({
-    _id: userId,
-    status: "active",
-  });
-
-  return user;
-};

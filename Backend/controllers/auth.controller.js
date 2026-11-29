@@ -1,7 +1,6 @@
 import {
   registerUserService,
   loginUserService,
-  getCurrentUserService,
 } from "../services/auth.service.js";
 
 import config from "../configs/config.js";
@@ -12,23 +11,39 @@ export const registerUserController = async (req, res, next) => {
     // 1. Extract validated registration data
     const { fullName, email, password } = req.body;
 
-    // 2. Call the registration service
+    // 2. Create the user account
     const user = await registerUserService({
       fullName,
       email,
       password,
     });
 
-    // 3. Send successful registration response
-    return res.status(201).json({
-      success: true,
-      message: "Account created successfully.",
-      data: {
-        user,
-      },
+    // 3. Regenerate the session ID for security
+    req.session.regenerate((error) => {
+      if (error) {
+        return next(error);
+      }
+
+      // 4. Associate the newly registered user with the session
+      req.session.userId = user._id.toString();
+
+      // 5. Save the session in MongoDB
+      req.session.save((error) => {
+        if (error) {
+          return next(error);
+        }
+
+        // 6. Return successful registration response
+        return res.status(201).json({
+          success: true,
+          message: "Account created successfully.",
+          data: {
+            user,
+          },
+        });
+      });
     });
   } catch (error) {
-    // Forward errors to global error-handling middleware
     next(error);
   }
 };
@@ -77,55 +92,18 @@ export const loginUserController = async (req, res, next) => {
 };
 
 // Get the currently authenticated user
-export const getCurrentUserController = async (req, res, next) => {
-  try {
-    // Check whether the session contains an authenticated user ID
-    const userId = req.session?.userId;
-
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required.",
-      });
-    }
-
-    // Retrieve the current user's information from the database
-    const user = await getCurrentUserService(userId);
-
-    // If the user no longer exists or is not active, destroy the session
-    if (!user) {
-      return req.session.destroy((error) => {
-        if (error) return next(error);
-
-        res.clearCookie("finance.sid", {
-          httpOnly: true,
-          secure: config.nodeEnv === "production",
-          sameSite: "lax",
-          path: "/",
-        });
-
-        return res.status(401).json({
-          success: false,
-          message: "Authentication required.",
-        });
-      });
-    }
-
-    // Return the authenticated user's information
-    return res.status(200).json({
-      success: true,
-      message: "Authenticated user retrieved successfully.",
-      data: {
-        user: user.toJSON(),
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
+export const getCurrentUserController = (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Authenticated user retrieved successfully.",
+    data: {
+      user: req.user.toJSON(),
+    },
+  });
 };
 
- // Logout the currently authenticated user 
- // Controller only is enough for this operation
+// Logout the currently authenticated user
+// Controller only is enough for this operation
 export const logoutUserController = async (req, res, next) => {
   try {
     // 1. Destroy the server-side session
@@ -152,4 +130,3 @@ export const logoutUserController = async (req, res, next) => {
     next(error);
   }
 };
-
