@@ -8,6 +8,9 @@ const config = {
     nodeEnv: process.env.NODE_ENV || "development",
     sessionSecret: process.env.SESSION_SECRET,
     emailVerificationSecret: process.env.EMAIL_VERIFICATION_SECRET,
+    mailtrapApiToken: process.env.MAILTRAP_API_TOKEN,
+    mailtrapFromEmail: process.env.MAILTRAP_FROM_EMAIL,
+    mailtrapFromName: process.env.MAILTRAP_FROM_NAME,
 };
 
 if (!config.emailVerificationSecret) {
