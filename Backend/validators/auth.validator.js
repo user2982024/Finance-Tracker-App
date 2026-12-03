@@ -54,3 +54,17 @@ export const loginUserSchema = z
   })
   .strict();
 
+
+export const verifyEmailSchema = z
+  .object({
+    // 1. Email Verification Code
+    verificationCode: z
+      .string({
+        error: "Verification code is required",
+      })
+      .regex(
+        /^\d{8}$/,
+        "Verification code must contain exactly 8 digits"
+      ),
+  })
+  .strict();

@@ -1,4 +1,3 @@
-
 import config from "../configs/config.js";
 
 const errorMiddleware = (err, req, res, next) => {
@@ -41,7 +40,51 @@ const errorMiddleware = (err, req, res, next) => {
     message = "An account with this email already exists.";
   }
 
-  // 6. Do not expose unexpected internal error messages
+  // 6. Email verification errors
+  else if (err.code === "USER_NOT_FOUND") {
+    statusCode = 404;
+    message = "User account not found.";
+  }
+
+  else if (err.code === "EMAIL_ALREADY_VERIFIED") {
+    statusCode = 409;
+    message = "Email address is already verified.";
+  }
+
+  else if (err.code === "VERIFICATION_CODE_NOT_FOUND") {
+    statusCode = 400;
+    message = "No active verification code found. Request a new code.";
+  }
+
+  else if (err.code === "VERIFICATION_CODE_EXPIRED") {
+    statusCode = 400;
+    message = "Verification code has expired. Request a new code.";
+  }
+
+  else if (err.code === "INVALID_VERIFICATION_CODE") {
+    statusCode = 400;
+    message = "Incorrect verification code.";
+  }
+
+  else if (err.code === "VERIFICATION_ATTEMPTS_EXCEEDED") {
+    statusCode = 429;
+    message = "Maximum verification attempts exceeded. Request a new code.";
+  }
+
+  else if (
+    err.code === "VERIFICATION_STATE_CHANGED" ||
+    err.code === "EMAIL_VERIFICATION_FAILED"
+  ) {
+    statusCode = 409;
+    message = "Verification state changed. Please request a new code or try again.";
+  }
+
+  else if (err.code === "VERIFICATION_CODE_ISSUANCE_FAILED") {
+    statusCode = 500;
+    message = "Unable to issue an email verification code.";
+  }
+
+  // 7. Do not expose unexpected internal error messages
   else if (statusCode >= 500) {
     statusCode = 500;
     message = "Internal server error.";

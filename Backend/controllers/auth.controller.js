@@ -2,6 +2,9 @@ import {
   registerUserService,
   loginUserService,
 } from "../services/auth.service.js";
+import {
+  verifyEmailService,
+} from "../services/email-verification.service.js";
 
 import config from "../configs/config.js";
 
@@ -128,6 +131,33 @@ export const logoutUserController = async (req, res, next) => {
       });
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+// Verify the authenticated user's email address
+export const verifyEmailController = async (req, res, next) => {
+  try {
+    // 1. Extract the validated verification code
+    const { verificationCode } = req.body;
+
+    // 2. Retrieve the authenticated user's ID
+    const userId = req.user._id;
+
+    // 3. Verify the email through the verification service
+    const result = await verifyEmailService(
+      userId,
+      verificationCode
+    );
+
+    // 4. Return the successful verification response
+    return res.status(200).json({
+      success: true,
+      message: "Email address verified successfully.",
+      data: result,
+    });
+  } catch (error) {
+    // Forward errors to global error-handling middleware
     next(error);
   }
 };

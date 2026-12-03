@@ -2,6 +2,7 @@ import User from "../models/user.model.js";
 import config from "../configs/config.js";
 
 import {
+  compareVerificationCode,
   generateVerificationCode,
   hashVerificationCode,
   generateVerificationExpiry,
@@ -54,5 +55,133 @@ export const issueEmailVerificationCodeService = async (userId) => {
   // 7. Return the original code internally for email delivery
   return {
     verificationCode,
+  };
+};
+
+export const verifyEmailService = async (userId, submittedCode) => {
+  // 1. Capture one consistent timestamp for this request
+  const now = new Date();
+
+  // 2. Retrieve the user and explicitly include sensitive verification fields
+  const user = await User.findOne({
+    _id: userId,
+    status: "active",
+  }).select(
+    "+emailVerificationCodeHash " +
+    "+emailVerificationExpiresAt " +
+    "+emailVerificationAttempts"
+  );
+
+  if (!user) {
+    const error = new Error("User account not found.");
+    error.code = "USER_NOT_FOUND";
+    throw error;
+  }
+
+  // 3. Reject already verified accounts
+  if (user.isEmailVerified) {
+    const error = new Error("Email address is already verified.");
+    error.code = "EMAIL_ALREADY_VERIFIED";
+    throw error;
+  }
+
+  // 4. Ensure a verification code exists
+  if (
+    !user.emailVerificationCodeHash ||
+    !user.emailVerificationExpiresAt
+  ) {
+    const error = new Error("No active verification code found.");
+    error.code = "VERIFICATION_CODE_NOT_FOUND";
+    throw error;
+  }
+
+  // 5. Check the maximum incorrect-attempt limit
+  if (user.emailVerificationAttempts >= 5) {
+    const error = new Error(
+      "Maximum verification attempts exceeded. Request a new code."
+    );
+    error.code = "VERIFICATION_ATTEMPTS_EXCEEDED";
+    throw error;
+  }
+
+  // 6. Check whether the verification code has expired
+  if (user.emailVerificationExpiresAt <= now) {
+    const error = new Error("Verification code has expired.");
+    error.code = "VERIFICATION_CODE_EXPIRED";
+    throw error;
+  }
+
+  // 7. Compare the submitted code with the stored HMAC
+  const isCodeValid = compareVerificationCode(
+    submittedCode,
+    user.emailVerificationCodeHash,
+    config.emailVerificationSecret
+  );
+
+  // 8. Handle an incorrect verification code atomically
+  if (!isCodeValid) {
+    const attemptResult = await User.updateOne(
+      {
+        _id: userId,
+        status: "active",
+        isEmailVerified: false,
+        emailVerificationCodeHash: user.emailVerificationCodeHash,
+        emailVerificationExpiresAt: { $gt: now },
+        emailVerificationAttempts: { $lt: 5 },
+      },
+      {
+        $inc: {
+          emailVerificationAttempts: 1,
+        },
+      }
+    );
+
+    if (attemptResult.modifiedCount !== 1) {
+      const error = new Error(
+        "Verification state changed. Please try again."
+      );
+      error.code = "VERIFICATION_STATE_CHANGED";
+      throw error;
+    }
+
+    const error = new Error("Incorrect verification code.");
+    error.code = "INVALID_VERIFICATION_CODE";
+    throw error;
+  }
+
+  // 9. Verify the account and consume the code atomically
+  const verificationResult = await User.updateOne(
+    {
+      _id: userId,
+      status: "active",
+      isEmailVerified: false,
+      emailVerificationCodeHash: user.emailVerificationCodeHash,
+      emailVerificationExpiresAt: { $gt: now },
+      emailVerificationAttempts: { $lt: 5 },
+    },
+    {
+      $set: {
+        isEmailVerified: true,
+      },
+      $unset: {
+        emailVerificationCodeHash: "",
+        emailVerificationExpiresAt: "",
+        emailVerificationAttempts: "",
+        emailVerificationSentAt: "",
+      },
+    }
+  );
+
+  if (verificationResult.modifiedCount !== 1) {
+    const error = new Error(
+      "Verification failed. The code may have expired or already been used."
+    );
+    error.code = "EMAIL_VERIFICATION_FAILED";
+    throw error;
+  }
+
+  // 10. Return a successful result
+  return {
+    isEmailVerified: true,
   };
 };
