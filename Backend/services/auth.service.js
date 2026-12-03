@@ -1,6 +1,10 @@
-
 import argon2 from "argon2";
+
 import User from "../models/user.model.js";
+import {
+  issueEmailVerificationCodeService,
+} from "./email-verification.service.js";
+import sendVerificationEmailService from "./verification-email.service.js";
 
 // Register a new user
 export const registerUserService = async ({ fullName, email, password }) => {
@@ -34,10 +38,39 @@ export const registerUserService = async ({ fullName, email, password }) => {
       passwordHash,
     });
 
-    // 5. Return safe user information
-    return user.toJSON();
+    // 5. Attempt to issue and send an email verification code
+    let emailVerificationSent = false;
+
+    try {
+      // Generate and store the verification code hash
+      const { verificationCode } =
+        await issueEmailVerificationCodeService(user._id);
+
+      // Send the verification email
+      await sendVerificationEmailService({
+        to: user.email,
+        fullName: user.fullName,
+        verificationCode,
+      });
+
+      emailVerificationSent = true;
+
+    } catch (emailError) {
+      // Keep the account even if verification email delivery fails
+      console.error(
+        "Initial email verification could not be completed:",
+        emailError.message
+      );
+    }
+
+    // 6. Return safe user information and email delivery status
+    return {
+      user: user.toJSON(),
+      emailVerificationSent,
+    };
+
   } catch (error) {
-    // 6. Handle duplicate email caused by a concurrent request
+    // 7. Handle duplicate email caused by a concurrent request
     if (error.code === 11000 && error.keyPattern?.email) {
       const duplicateError = new Error(
         "An account with this email already exists."

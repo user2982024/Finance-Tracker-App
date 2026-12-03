@@ -12,7 +12,7 @@ export const registerUserController = async (req, res, next) => {
     const { fullName, email, password } = req.body;
 
     // 2. Create the user account
-    const user = await registerUserService({
+    const { user, emailVerificationSent } = await registerUserService({
       fullName,
       email,
       password,
@@ -39,6 +39,7 @@ export const registerUserController = async (req, res, next) => {
           message: "Account created successfully.",
           data: {
             user,
+            emailVerificationSent,
           },
         });
       });
