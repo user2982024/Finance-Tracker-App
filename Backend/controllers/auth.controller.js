@@ -4,6 +4,7 @@ import {
 } from "../services/auth.service.js";
 import {
   verifyEmailService,
+  resendEmailVerificationService,
 } from "../services/email-verification.service.js";
 
 import config from "../configs/config.js";
@@ -154,6 +155,31 @@ export const verifyEmailController = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Email address verified successfully.",
+      data: result,
+    });
+  } catch (error) {
+    // Forward errors to global error-handling middleware
+    next(error);
+  }
+};
+
+// Resend an email verification code
+export const resendEmailVerificationController = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    // 1. Retrieve the authenticated user's ID
+    const userId = req.user._id;
+
+    // 2. Request a new verification email through the service
+    const result = await resendEmailVerificationService(userId);
+
+    // 3. Return the successful resend response
+    return res.status(200).json({
+      success: true,
+      message: "Verification email sent successfully.",
       data: result,
     });
   } catch (error) {

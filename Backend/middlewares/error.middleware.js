@@ -84,7 +84,23 @@ const errorMiddleware = (err, req, res, next) => {
     message = "Unable to issue an email verification code.";
   }
 
-  // 7. Do not expose unexpected internal error messages
+  // 7. Email verification resend errors
+  else if (err.code === "VERIFICATION_RESEND_COOLDOWN") {
+    statusCode = 429;
+    message = "Please wait 60 seconds between verification email requests.";
+  }
+
+  else if (err.code === "EMAIL_VERIFICATION_DELIVERY_FAILED") {
+    statusCode = 502;
+    message = "Unable to deliver the verification email. Please try again after 60 seconds.";
+  }
+
+  else if (err.code === "VERIFICATION_RESEND_FAILED") {
+    statusCode = 500;
+    message = "Unable to resend verification email. Please try again.";
+  }
+
+  // 8. Do not expose unexpected internal error messages
   else if (statusCode >= 500) {
     statusCode = 500;
     message = "Internal server error.";

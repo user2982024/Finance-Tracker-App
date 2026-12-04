@@ -7,6 +7,9 @@ import {
   hashVerificationCode,
   generateVerificationExpiry,
 } from "../utils/email.verification.js";
+import sendVerificationEmailService from "./verification-email.service.js";
+
+const VERIFICATION_RESEND_COOLDOWN = 60 * 1000;
 
 export const issueEmailVerificationCodeService = async (userId) => {
   // 1. Generate the original verification code
@@ -183,5 +186,148 @@ export const verifyEmailService = async (userId, submittedCode) => {
   // 10. Return a successful result
   return {
     isEmailVerified: true,
+  };
+};
+
+export const resendEmailVerificationService = async (userId) => {
+  // 1. Capture one consistent timestamp for this request
+  const now = new Date();
+
+  // 2. Retrieve the active user's account and email-verification timestamp
+  const user = await User.findOne({
+    _id: userId,
+    status: "active",
+  }).select(
+    "fullName email isEmailVerified +emailVerificationSentAt"
+  );
+
+  // 3. Ensure the account exists
+  if (!user) {
+    const error = new Error("User account not found.");
+    error.code = "USER_NOT_FOUND";
+    throw error;
+  }
+
+  // 4. Reject already-verified accounts
+  if (user.isEmailVerified) {
+    const error = new Error("Email address is already verified.");
+    error.code = "EMAIL_ALREADY_VERIFIED";
+    throw error;
+  }
+
+  // 5. Calculate when the cooldown period began
+  const cooldownThreshold = new Date(
+    now.getTime() - VERIFICATION_RESEND_COOLDOWN
+  );
+
+  // 6. Check whether the user must wait before requesting another email
+  if (
+    user.emailVerificationSentAt &&
+    user.emailVerificationSentAt > cooldownThreshold
+  ) {
+    const error = new Error(
+      "Please wait 60 seconds between verification email requests."
+    );
+    error.code = "VERIFICATION_RESEND_COOLDOWN";
+    throw error;
+  }
+
+  // 7. Generate a fresh verification code
+  const verificationCode = generateVerificationCode();
+
+  // 8. Generate its HMAC hash
+  const verificationCodeHash = hashVerificationCode(
+    verificationCode,
+    config.emailVerificationSecret
+  );
+
+  // 9. Generate a fresh expiration timestamp
+  const verificationExpiresAt = generateVerificationExpiry();
+
+  // 10. Atomically issue the new code and enforce the cooldown
+  const updatedUser = await User.findOneAndUpdate(
+    {
+      _id: userId,
+      status: "active",
+      isEmailVerified: false,
+
+      $or: [
+        { emailVerificationSentAt: null },
+        {
+          emailVerificationSentAt: {
+            $lte: cooldownThreshold,
+          },
+        },
+      ],
+    },
+    {
+      $set: {
+        emailVerificationCodeHash: verificationCodeHash,
+        emailVerificationExpiresAt: verificationExpiresAt,
+        emailVerificationAttempts: 0,
+        emailVerificationSentAt: now,
+      },
+    },
+    {
+      new: true,
+    }
+  ).select("fullName email");
+
+  // 11. Handle cases where the atomic update was not successful
+  if (!updatedUser) {
+    const latestUser = await User.findOne({
+      _id: userId,
+      status: "active",
+    }).select("isEmailVerified +emailVerificationSentAt");
+
+    if (!latestUser) {
+      const error = new Error("User account not found.");
+      error.code = "USER_NOT_FOUND";
+      throw error;
+    }
+
+    if (latestUser.isEmailVerified) {
+      const error = new Error("Email address is already verified.");
+      error.code = "EMAIL_ALREADY_VERIFIED";
+      throw error;
+    }
+
+    if (
+      latestUser.emailVerificationSentAt &&
+      latestUser.emailVerificationSentAt > cooldownThreshold
+    ) {
+      const error = new Error(
+        "Please wait 60 seconds between verification email requests."
+      );
+      error.code = "VERIFICATION_RESEND_COOLDOWN";
+      throw error;
+    }
+
+    const error = new Error(
+      "Unable to resend the verification email. Please try again."
+    );
+    error.code = "VERIFICATION_RESEND_FAILED";
+    throw error;
+  }
+
+  // 12. Send the newly generated verification code
+  try {
+    await sendVerificationEmailService({
+      to: updatedUser.email,
+      fullName: updatedUser.fullName,
+      verificationCode,
+    });
+  } catch {
+    const error = new Error(
+      "The verification email could not be sent. Please try again after 60 seconds."
+    );
+
+    error.code = "EMAIL_VERIFICATION_DELIVERY_FAILED";
+    throw error;
+  }
+
+  // 13. Return a safe response
+  return {
+    emailVerificationSent: true,
   };
 };

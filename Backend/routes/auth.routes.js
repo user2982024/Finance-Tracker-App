@@ -15,6 +15,7 @@ import {
   getCurrentUserController,
   logoutUserController,
   verifyEmailController,
+  resendEmailVerificationController,
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -31,6 +32,13 @@ router.post(
   requireAuth,
   validate(verifyEmailSchema),
   verifyEmailController
+);
+
+// POST /api/auth/resend-verification
+router.post(
+  "/resend-verification",
+  requireAuth,
+  resendEmailVerificationController
 );
 
 // GET /api/auth/me
