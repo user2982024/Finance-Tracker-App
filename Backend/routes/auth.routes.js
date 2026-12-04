@@ -2,6 +2,7 @@ import express from "express";
 
 import validate from "../middlewares/validate.middleware.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import requireVerifiedEmail from "../middlewares/verified-email.middleware.js";
 
 import {
   registerUserSchema,
@@ -46,5 +47,18 @@ router.get("/me", requireAuth, getCurrentUserController);
 
 // POST /api/auth/logout
 router.post("/logout", logoutUserController);
+
+// Temporary route for testing
+router.get(
+  "/verified-test",
+  requireAuth,
+  requireVerifiedEmail,
+  (req, res) => {
+    return res.status(200).json({
+      success: true,
+      message: "Verified email middleware passed successfully.",
+    });
+  }
+);
 
 export default router;
