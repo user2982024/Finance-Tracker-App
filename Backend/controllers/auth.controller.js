@@ -1,3 +1,5 @@
+import { generateCsrfToken } from "../utils/csrf.js";
+
 import {
   registerUserService,
   loginUserService,
@@ -37,13 +39,16 @@ export const registerUserController = async (req, res, next) => {
       req.session.userId = userId;
       req.session.authVersion = authVersion;
 
-      // 5. Save the session in MongoDB
+      // 5. Generate a fresh CSRF token for the new session
+      req.session.csrfToken = generateCsrfToken();
+
+      // 6. Save the session in MongoDB
       req.session.save((error) => {
         if (error) {
           return next(error);
         }
 
-        // 6. Return successful registration response
+        // 7. Return successful registration response
         return res.status(201).json({
           success: true,
           message: "Account created successfully.",
@@ -77,17 +82,20 @@ export const loginUserController = async (req, res, next) => {
         return next(error);
       }
 
-      // 4. Store only the authenticated user's ID in the session
+      // 4. Store the authenticated user's information in the session
       req.session.userId = userId;
       req.session.authVersion = authVersion;
 
-      // 5. Explicitly save the session before responding
+      // 5. Generate a fresh CSRF token for the new session
+      req.session.csrfToken = generateCsrfToken();
+
+      // 6. Explicitly save the session before responding
       req.session.save((error) => {
         if (error) {
           return next(error);
         }
 
-        // 6. Return the successful login response
+        // 7. Return the successful login response
         return res.status(200).json({
           success: true,
           message: "Login successful.",

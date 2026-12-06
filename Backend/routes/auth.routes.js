@@ -3,6 +3,7 @@ import express from "express";
 
 import validate from "../middlewares/validate.middleware.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import csrfMiddleware from "../middlewares/csrf.middleware.js";
 
 import {
   registerUserSchema,
@@ -35,16 +36,29 @@ import {
 const router = express.Router();
 
 // POST /api/auth/register
-router.post("/register", registerLimiter, validate(registerUserSchema), registerUserController);
+router.post(
+  "/register",
+  registerLimiter,
+  csrfMiddleware,
+  validate(registerUserSchema),
+  registerUserController
+);
 
 // POST /api/auth/login
-router.post("/login", loginLimiter, validate(loginUserSchema), loginUserController);
+router.post(
+  "/login",
+  loginLimiter,
+  csrfMiddleware,
+  validate(loginUserSchema),
+  loginUserController
+);
 
 // POST /api/auth/verify-email
 router.post(
   "/verify-email",
   requireAuth,
   verifyEmailLimiter,
+  csrfMiddleware,
   validate(verifyEmailSchema),
   verifyEmailController
 );
@@ -54,6 +68,7 @@ router.post(
   "/resend-verification",
   requireAuth,
   resendVerificationLimiter,
+  csrfMiddleware,
   resendEmailVerificationController
 );
 
@@ -77,6 +92,11 @@ router.post(
 router.get("/me", requireAuth, getCurrentUserController);
 
 // POST /api/auth/logout
-router.post("/logout", logoutUserController);
+router.post(
+  "/logout",
+  requireAuth,
+  csrfMiddleware,
+  logoutUserController
+);
 
 export default router;

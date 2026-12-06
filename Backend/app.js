@@ -10,6 +10,7 @@ import sessionMiddleware from "./configs/session.js";
 // APIs
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import csrfRoutes from "./routes/csrf.routes.js";
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use(sessionMiddleware);
 // API Routes
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/csrf", csrfRoutes);
 
 // Global error-handling middleware
 app.use(errorMiddleware);
