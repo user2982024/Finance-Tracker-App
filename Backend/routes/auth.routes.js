@@ -23,18 +23,28 @@ import {
   resetPasswordController,
 } from "../controllers/auth.controller.js";
 
+import {
+  registerLimiter,
+  loginLimiter,
+  verifyEmailLimiter,
+  resendVerificationLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
+} from "../middlewares/rate-limit.middleware.js";
+
 const router = express.Router();
 
 // POST /api/auth/register
-router.post("/register", validate(registerUserSchema), registerUserController);
+router.post("/register", registerLimiter, validate(registerUserSchema), registerUserController);
 
 // POST /api/auth/login
-router.post("/login", validate(loginUserSchema), loginUserController);
+router.post("/login", loginLimiter, validate(loginUserSchema), loginUserController);
 
 // POST /api/auth/verify-email
 router.post(
   "/verify-email",
   requireAuth,
+  verifyEmailLimiter,
   validate(verifyEmailSchema),
   verifyEmailController
 );
@@ -43,12 +53,14 @@ router.post(
 router.post(
   "/resend-verification",
   requireAuth,
+  resendVerificationLimiter,
   resendEmailVerificationController
 );
 
 // POST /api/auth/forgot-password
 router.post(
   "/forgot-password",
+  forgotPasswordLimiter,
   validate(forgotPasswordSchema),
   forgotPasswordController
 );
@@ -56,6 +68,7 @@ router.post(
 // POST /api/auth/reset-password
 router.post(
   "/reset-password",
+  resetPasswordLimiter,
   validate(resetPasswordSchema),
   resetPasswordController
 );

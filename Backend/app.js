@@ -19,7 +19,7 @@ app.use(helmet());
 // CORS configuration
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: config.frontendUrl,
     credentials: true,
   })
 );
