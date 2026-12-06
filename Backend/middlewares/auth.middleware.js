@@ -39,10 +39,31 @@ export const requireAuth = async (req, res, next) => {
       });
     }
 
-    // 4. Attach the authenticated user to the request
+    // 4. Compare the session version with the current database version.
+    const currentAuthVersion = user.authVersion ?? 0;
+
+    if (req.session.authVersion !== currentAuthVersion) {
+      return req.session.destroy((error) => {
+        if (error) return next(error);
+
+        res.clearCookie("finance.sid", {
+          httpOnly: true,
+          secure: config.nodeEnv === "production",
+          sameSite: "lax",
+          path: "/",
+        });
+
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      });
+    }
+
+    // 5. Attach the authenticated user to the request
     req.user = user;
 
-    // 5. Allow the request to continue
+    // 6. Allow the request to continue
     next();
   } catch (error) {
     next(error);

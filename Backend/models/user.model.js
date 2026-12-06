@@ -82,12 +82,19 @@ const userSchema = new mongoose.Schema(
     },
 
     // 7. Security Information
+    authVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // 8. Login Information
     lastLoginAt: {
       type: Date,
       default: null,
     },
 
-    // 8. User Preferences
+    // 9. User Preferences
     preferences: {
       defaultCurrency: {
         type: String,
@@ -118,6 +125,7 @@ const userSchema = new mongoose.Schema(
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.passwordHash;
+    delete ret.authVersion;
 
     delete ret.emailVerificationCodeHash;
     delete ret.emailVerificationExpiresAt;

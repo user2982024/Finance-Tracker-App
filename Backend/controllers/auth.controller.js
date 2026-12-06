@@ -6,6 +6,10 @@ import {
   verifyEmailService,
   resendEmailVerificationService,
 } from "../services/email-verification.service.js";
+import {
+  forgotPasswordService,
+  resetPasswordService,
+} from "../services/password-reset.service.js";
 
 import config from "../configs/config.js";
 
@@ -16,11 +20,12 @@ export const registerUserController = async (req, res, next) => {
     const { fullName, email, password } = req.body;
 
     // 2. Create the user account
-    const { user, emailVerificationSent } = await registerUserService({
-      fullName,
-      email,
-      password,
-    });
+    const { userId, authVersion, user, emailVerificationSent } =
+      await registerUserService({
+        fullName,
+        email,
+        password,
+      });
 
     // 3. Regenerate the session ID for security
     req.session.regenerate((error) => {
@@ -29,7 +34,8 @@ export const registerUserController = async (req, res, next) => {
       }
 
       // 4. Associate the newly registered user with the session
-      req.session.userId = user._id.toString();
+      req.session.userId = userId;
+      req.session.authVersion = authVersion;
 
       // 5. Save the session in MongoDB
       req.session.save((error) => {
@@ -60,7 +66,7 @@ export const loginUserController = async (req, res, next) => {
     const { email, password } = req.body;
 
     // 2. Verify credentials through the login service
-    const { userId, user } = await loginUserService({
+    const { userId, authVersion, user } = await loginUserService({
       email,
       password,
     });
@@ -73,6 +79,7 @@ export const loginUserController = async (req, res, next) => {
 
       // 4. Store only the authenticated user's ID in the session
       req.session.userId = userId;
+      req.session.authVersion = authVersion;
 
       // 5. Explicitly save the session before responding
       req.session.save((error) => {
@@ -146,10 +153,7 @@ export const verifyEmailController = async (req, res, next) => {
     const userId = req.user._id;
 
     // 3. Verify the email through the verification service
-    const result = await verifyEmailService(
-      userId,
-      verificationCode
-    );
+    const result = await verifyEmailService(userId, verificationCode);
 
     // 4. Return the successful verification response
     return res.status(200).json({
@@ -164,11 +168,7 @@ export const verifyEmailController = async (req, res, next) => {
 };
 
 // Resend an email verification code
-export const resendEmailVerificationController = async (
-  req,
-  res,
-  next
-) => {
+export const resendEmailVerificationController = async (req, res, next) => {
   try {
     // 1. Retrieve the authenticated user's ID
     const userId = req.user._id;
@@ -180,6 +180,50 @@ export const resendEmailVerificationController = async (
     return res.status(200).json({
       success: true,
       message: "Verification email sent successfully.",
+      data: result,
+    });
+  } catch (error) {
+    // Forward errors to global error-handling middleware
+    next(error);
+  }
+};
+
+// Request a password reset email
+export const forgotPasswordController = async (req, res, next) => {
+  try {
+    // 1. Extract the validated email address
+    const { email } = req.body;
+
+    // 2. Request password recovery through the service
+    const result = await forgotPasswordService(email);
+
+    // 3. Return a generic response
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    // Forward errors to global error-handling middleware
+    next(error);
+  }
+};
+
+// Reset the user's password
+export const resetPasswordController = async (req, res, next) => {
+  try {
+    // 1. Extract the validated reset token and new password
+    const { token, newPassword } = req.body;
+
+    // 2. Reset the password through the service
+    const result = await resetPasswordService({
+      token,
+      newPassword,
+    });
+
+    // 3. Return the successful password reset response
+    return res.status(200).json({
+      success: true,
+      message: "Password has been reset successfully.",
       data: result,
     });
   } catch (error) {

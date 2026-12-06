@@ -68,3 +68,39 @@ export const verifyEmailSchema = z
       ),
   })
   .strict();
+
+export const forgotPasswordSchema = z
+  .object({
+    // 1. Email Address
+    email: z
+      .string({
+        error: "Email address is required",
+      })
+      .trim()
+      .email("Please provide a valid email address")
+      .max(254, "Email address cannot exceed 254 characters")
+      .transform((email) => email.toLowerCase()),
+  })
+  .strict();
+
+export const resetPasswordSchema = z
+  .object({
+    // 1. Password Reset Token
+    token: z
+      .string({
+        error: "Password reset token is required",
+      })
+      .regex(
+        /^[a-f0-9]{64}$/i,
+        "Invalid password reset token"
+      ),
+
+    // 2. New Password
+    newPassword: z
+      .string({
+        error: "New password is required",
+      })
+      .min(12, "Password must contain at least 12 characters")
+      .max(128, "Password cannot exceed 128 characters"),
+  })
+  .strict();

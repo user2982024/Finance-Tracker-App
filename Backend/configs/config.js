@@ -11,6 +11,7 @@ const config = {
     mailtrapApiToken: process.env.MAILTRAP_API_TOKEN,
     mailtrapFromEmail: process.env.MAILTRAP_FROM_EMAIL,
     mailtrapFromName: process.env.MAILTRAP_FROM_NAME,
+    frontendUrl: process.env.FRONTEND_URL,
 };
 
 if (!config.emailVerificationSecret) {
