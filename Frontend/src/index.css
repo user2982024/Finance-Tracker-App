@@ -1,21 +1,118 @@
 @import "tailwindcss";
 
-/* CSS Reset */
+/* 1. LIGHT THEME (DEFAULT) */
+
+:root {
+  color-scheme: light;
+
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-secondary: #f1f5f9;
+
+  --foreground: #0f172a;
+  --muted: #64748b;
+
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-soft: #d1fae5;
+
+  --border: #e2e8f0;
+
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+}
+
+/* 2. DARK THEME */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0b1220;
+  --surface: #111c2e;
+  --surface-secondary: #1e293b;
+
+  --foreground: #f1f5f9;
+  --muted: #94a3b8;
+
+  --primary: #34d399;
+  --primary-hover: #6ee7b7;
+  --primary-soft: #064e3b;
+
+  --border: #293548;
+
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+}
+
+/* 3. TAILWIND THEME MAPPING */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-border: var(--border);
+
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* 4. GLOBAL STYLES */
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
-/* Global Styles */
 html {
   scroll-behavior: smooth;
 }
 
 body {
+  margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  font-family: Arial, Helvetica, sans-serif;
-  background-color: #f8fafc;
-  color: #1e293b;
+
+  background-color: var(--background);
+  color: var(--foreground);
+
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background-color: var(--primary-soft);
+  color: var(--foreground);
 }

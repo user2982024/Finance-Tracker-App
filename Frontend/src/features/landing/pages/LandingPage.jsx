@@ -1,9 +1,15 @@
+import Navbar from "../components/Navbar";
+
 function LandingPage() {
   return (
-    <main>
-      <h1>Finance Tracker</h1>
-    </main>
-  )
+    <>
+      <Navbar />
+
+      <main>
+        <h1>Finance Tracker</h1>
+      </main>
+    </>
+  );
 }
 
-export default LandingPage
+export default LandingPage;
