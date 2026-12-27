@@ -21,6 +21,12 @@
   --success: #16a34a;
   --danger: #dc2626;
   --warning: #d97706;
+
+  --primary-foreground: #ffffff;
+
+  /* Primary button colors */
+  --button-primary: #059669;
+--button-primary-hover: #047857;
 }
 
 /* 2. DARK THEME */
@@ -44,6 +50,12 @@
   --success: #4ade80;
   --danger: #f87171;
   --warning: #fbbf24;
+
+  --primary-foreground: #ffffff;
+
+  /* Primary button colors */
+  --button-primary: #059669;
+--button-primary-hover: #047857;
 }
 
 /* 3. TAILWIND THEME MAPPING */
@@ -65,6 +77,12 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+
+  --color-primary-foreground: var(--primary-foreground);
+
+  /* Button color utilities */
+  --color-button-primary: var(--button-primary);
+  --color-button-primary-hover: var(--button-primary-hover);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
