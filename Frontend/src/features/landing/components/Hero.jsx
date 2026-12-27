@@ -65,7 +65,7 @@ function Hero() {
         aria-hidden="true"
         className="
           pointer-events-none absolute -top-40 -right-40
-          h-[500px] w-[500px] rounded-full
+          h-125 w-125 rounded-full
           bg-primary/10 blur-[110px]
         "
       />
@@ -74,7 +74,7 @@ function Hero() {
         aria-hidden="true"
         className="
           pointer-events-none absolute -bottom-48 -left-40
-          h-[450px] w-[450px] rounded-full
+          h-125 w-125 rounded-full
           bg-primary/5 blur-[100px]
         "
       />
@@ -161,7 +161,7 @@ function Hero() {
                 inline-flex items-center justify-center gap-2.5
                 rounded-xl bg-button-primary
                 px-7 py-4
-                text-sm font-bold !text-white
+                text-sm font-bold text-white!
                 shadow-lg shadow-primary/20
                 transition-all duration-200
                 hover:bg-button-primary-hover
@@ -222,7 +222,7 @@ function Hero() {
           <div
             aria-hidden="true"
             className="
-              absolute -inset-5 rounded-[2rem]
+              absolute -inset-5 rounded-4xl
               bg-primary/10 blur-2xl
             "
           />
