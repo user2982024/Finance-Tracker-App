@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, Mail, Lock, User, ArrowRight } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  User,
+  ArrowRight,
+} from "lucide-react";
 
 function AuthForm({ mode = "login" }) {
   // Determine whether the current mode is login or registration.
@@ -8,6 +15,9 @@ function AuthForm({ mode = "login" }) {
 
   // Control password visibility.
   const [showPassword, setShowPassword] = useState(false);
+
+  // Control confirm password visibility.
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Form submission will be implemented later with backend APIs.
   const handleSubmit = (e) => {
@@ -168,6 +178,68 @@ function AuthForm({ mode = "login" }) {
           </div>
         </div>
 
+        {/* Confirm Password — Registration Only */}
+        {!isLogin && (
+          <div>
+            <label
+              htmlFor="confirmPassword"
+              className="mb-2 block text-sm font-semibold text-foreground"
+            >
+              Confirm Password
+            </label>
+
+            <div className="relative">
+              <Lock
+                size={19}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+              />
+
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="Re-enter your password"
+                autoComplete="new-password"
+                required
+                className="
+                  h-12 w-full rounded-xl
+                  border border-border bg-surface
+                  pl-11 pr-12 text-sm text-foreground
+                  placeholder:text-muted/70
+                  outline-none transition-all duration-200
+                  focus:border-primary focus:ring-4
+                  focus:ring-primary/10
+                "
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setShowConfirmPassword((current) => !current)
+                }
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                className="
+                  absolute right-3 top-1/2
+                  -translate-y-1/2 rounded-lg p-2
+                  text-muted transition-colors duration-200
+                  hover:bg-surface-secondary hover:text-foreground
+                  focus-visible:outline-2 focus-visible:outline-primary
+                "
+              >
+                {showConfirmPassword ? (
+                  <EyeOff size={18} />
+                ) : (
+                  <Eye size={18} />
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Submit Button */}
         <button
           type="submit"
@@ -208,4 +280,5 @@ function AuthForm({ mode = "login" }) {
     </div>
   );
 }
+
 export default AuthForm;
