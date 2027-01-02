@@ -169,7 +169,11 @@ function AuthForm({ mode = "login" }) {
         }
       }
 
-      navigate("/", { replace: true });
+      if (isLogin) {
+        navigate("/", { replace: true });
+      } else {
+        navigate("/verify-email", { replace: true });
+      }
     } catch (err) {
       const message = getErrorMessage(err);
 
