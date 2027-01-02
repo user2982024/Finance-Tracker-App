@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import toast from "react-hot-toast";
+
 import {
   Eye,
   EyeOff,
@@ -8,6 +10,9 @@ import {
   Lock,
   User,
   ArrowRight,
+  LoaderCircle,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 
 import { useAuth } from "../../../app/providers/AuthProvider";
@@ -16,7 +21,7 @@ function AuthForm({ mode = "login" }) {
   const isLogin = mode === "login";
   const navigate = useNavigate();
 
-  const { login, register } = useAuth();
+  const { login, register, isLoading, authError } = useAuth();
 
   // Form data.
   const [formData, setFormData] = useState({
@@ -32,6 +37,14 @@ function AuthForm({ mode = "login" }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Password validation.
+  const passwordLength = formData.password.length;
+  const isPasswordLengthValid = passwordLength >= 12 && passwordLength <= 128;
+
+  const hasConfirmPassword = formData.confirmPassword.length > 0;
+
+  const passwordsMatch = formData.password === formData.confirmPassword;
+
   // Update form fields.
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -41,22 +54,80 @@ function AuthForm({ mode = "login" }) {
       [name]: value,
     }));
 
-    // Clear previous error when the user edits the form.
     if (error) {
       setError("");
     }
+  };
+
+  // Display validation errors.
+  const showValidationError = (message) => {
+    setError(message);
+    toast.error(message);
+  };
+
+  // Extract a useful error message from backend responses.
+  const getErrorMessage = (err) => {
+    const status = err.response?.status;
+
+    if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
+      return "The request timed out. The server may still have processed it. Please check your email or try logging in before registering again.";
+    }
+
+    if (!err.response && err.request) {
+      return "Unable to reach the server. Please check your connection and try again.";
+    }
+
+    if (status === 429) {
+      return "Too many attempts. Please wait a little before trying again.";
+    }
+
+    if (status >= 500) {
+      return "Something went wrong on the server. Please try again later.";
+    }
+
+    return (
+      err.response?.data?.message ||
+      err.message ||
+      "Something went wrong. Please try again."
+    );
   };
 
   // Submit authentication form.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Prevent submission while authentication and CSRF initialization
+    // are still running or have failed.
+    if (isSubmitting || isLoading || authError) return;
+
     setError("");
 
-    // Validate password confirmation during registration.
-    if (!isLogin && formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match.");
-      return;
+    // Registration validation.
+    if (!isLogin) {
+      if (formData.fullName.trim().length < 2) {
+        showValidationError("Full name must contain at least 2 characters.");
+        return;
+      }
+
+      if (formData.fullName.trim().length > 80) {
+        showValidationError("Full name cannot exceed 80 characters.");
+        return;
+      }
+
+      if (formData.password.length < 12) {
+        showValidationError("Password must contain at least 12 characters.");
+        return;
+      }
+
+      if (formData.password.length > 128) {
+        showValidationError("Password cannot exceed 128 characters.");
+        return;
+      }
+
+      if (!passwordsMatch) {
+        showValidationError("Passwords do not match.");
+        return;
+      }
     }
 
     try {
@@ -64,26 +135,46 @@ function AuthForm({ mode = "login" }) {
 
       if (isLogin) {
         await login({
-          email: formData.email,
+          email: formData.email.trim(),
           password: formData.password,
         });
+
+        toast.success("Welcome back! Login successful.");
       } else {
-        await register({
-          fullName: formData.fullName,
-          email: formData.email,
+        const response = await register({
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
           password: formData.password,
         });
+
+        const emailVerificationSent =
+          response?.data?.emailVerificationSent ??
+          response?.emailVerificationSent;
+
+        if (emailVerificationSent === true) {
+          toast.success(
+            "Account created successfully! Verification email sent. Please check your inbox.",
+            { duration: 6000 },
+          );
+        } else if (emailVerificationSent === false) {
+          toast.error(
+            "Your account was created, but we couldn't send the verification email. Please request another verification email.",
+            { duration: 7000 },
+          );
+        } else {
+          toast.success(
+            "Account created successfully! Please check your email for verification.",
+            { duration: 6000 },
+          );
+        }
       }
 
-      // Temporary destination until the dashboard is implemented.
       navigate("/", { replace: true });
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Something went wrong. Please try again.";
+      const message = getErrorMessage(err);
 
       setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -130,8 +221,10 @@ function AuthForm({ mode = "login" }) {
                 onChange={handleChange}
                 placeholder="Enter your full name"
                 autoComplete="name"
+                minLength={2}
+                maxLength={80}
                 required
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoading || Boolean(authError)}
                 className="
                   h-12 w-full rounded-xl
                   border border-border bg-surface
@@ -144,6 +237,10 @@ function AuthForm({ mode = "login" }) {
                 "
               />
             </div>
+
+            <p className="mt-2 text-xs text-muted">
+              Enter your full name (2–80 characters).
+            </p>
           </div>
         )}
 
@@ -170,8 +267,9 @@ function AuthForm({ mode = "login" }) {
               onChange={handleChange}
               placeholder="you@example.com"
               autoComplete="email"
+              maxLength={254}
               required
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoading || Boolean(authError)}
               className="
                 h-12 w-full rounded-xl
                 border border-border bg-surface
@@ -224,8 +322,10 @@ function AuthForm({ mode = "login" }) {
               onChange={handleChange}
               placeholder="Enter your password"
               autoComplete={isLogin ? "current-password" : "new-password"}
+              minLength={isLogin ? undefined : 12}
+              maxLength={128}
               required
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoading || Boolean(authError)}
               className="
                 h-12 w-full rounded-xl
                 border border-border bg-surface
@@ -242,7 +342,7 @@ function AuthForm({ mode = "login" }) {
               type="button"
               onClick={() => setShowPassword((current) => !current)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoading || Boolean(authError)}
               className="
                 absolute right-3 top-1/2
                 -translate-y-1/2 rounded-lg p-2
@@ -254,6 +354,36 @@ function AuthForm({ mode = "login" }) {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+
+          {/* Password Requirements */}
+          {!isLogin && (
+            <div className="mt-2 space-y-1">
+              <p className="text-xs text-muted">
+                Password must contain between 12 and 128 characters.
+              </p>
+
+              {passwordLength > 0 && (
+                <div
+                  className={`flex items-center gap-1.5 text-xs ${
+                    isPasswordLengthValid ? "text-emerald-600" : "text-muted"
+                  }`}
+                >
+                  {isPasswordLengthValid ? (
+                    <CheckCircle2 size={14} />
+                  ) : (
+                    <Lock size={14} />
+                  )}
+
+                  <span>
+                    {passwordLength}/128 characters
+                    {passwordLength < 12
+                      ? ` — ${12 - passwordLength} more required`
+                      : " — Length requirement met"}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Confirm Password */}
@@ -281,7 +411,9 @@ function AuthForm({ mode = "login" }) {
                 placeholder="Re-enter your password"
                 autoComplete="new-password"
                 required
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoading || Boolean(authError)}
+                aria-invalid={hasConfirmPassword && !passwordsMatch}
+                aria-describedby="confirm-password-feedback"
                 className="
                   h-12 w-full rounded-xl
                   border border-border bg-surface
@@ -296,15 +428,13 @@ function AuthForm({ mode = "login" }) {
 
               <button
                 type="button"
-                onClick={() =>
-                  setShowConfirmPassword((current) => !current)
-                }
+                onClick={() => setShowConfirmPassword((current) => !current)}
                 aria-label={
                   showConfirmPassword
                     ? "Hide confirm password"
                     : "Show confirm password"
                 }
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoading || Boolean(authError)}
                 className="
                   absolute right-3 top-1/2
                   -translate-y-1/2 rounded-lg p-2
@@ -313,12 +443,33 @@ function AuthForm({ mode = "login" }) {
                   focus-visible:outline-2 focus-visible:outline-primary
                 "
               >
-                {showConfirmPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
+                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
+            </div>
+
+            {/* Live Password Match Feedback */}
+            <div
+              id="confirm-password-feedback"
+              aria-live="polite"
+              className="mt-2"
+            >
+              {hasConfirmPassword && (
+                <div
+                  className={`flex items-center gap-1.5 text-xs ${
+                    passwordsMatch ? "text-emerald-600" : "text-red-500"
+                  }`}
+                >
+                  {passwordsMatch ? (
+                    <CheckCircle2 size={14} />
+                  ) : (
+                    <XCircle size={14} />
+                  )}
+
+                  {passwordsMatch
+                    ? "Passwords match."
+                    : "Passwords do not match."}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -327,6 +478,7 @@ function AuthForm({ mode = "login" }) {
         {error && (
           <div
             role="alert"
+            aria-live="assertive"
             className="
               rounded-xl border border-red-500/20
               bg-red-500/10 px-4 py-3
@@ -340,7 +492,7 @@ function AuthForm({ mode = "login" }) {
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoading || Boolean(authError)}
           className="
             flex h-12 w-full items-center
             justify-center gap-2 rounded-xl
@@ -359,15 +511,22 @@ function AuthForm({ mode = "login" }) {
             disabled:hover:translate-y-0
           "
         >
-          {isSubmitting
-            ? isLogin
-              ? "Signing In..."
-              : "Creating Account..."
-            : isLogin
-              ? "Sign In"
-              : "Create Account"}
-
-          {!isSubmitting && <ArrowRight size={18} />}
+          {isLoading ? (
+            <>
+              <LoaderCircle size={18} className="animate-spin" />
+              Initializing...
+            </>
+          ) : isSubmitting ? (
+            <>
+              <LoaderCircle size={18} className="animate-spin" />
+              {isLogin ? "Signing In..." : "Creating Account..."}
+            </>
+          ) : (
+            <>
+              {isLogin ? "Sign In" : "Create Account"}
+              <ArrowRight size={18} />
+            </>
+          )}
         </button>
       </form>
 

@@ -1,6 +1,7 @@
-import { createBrowserRouter } from 'react-router-dom'
-import LandingPage from '../features/landing/pages/LandingPage'
-import AuthPage from '../features/auth/pages/AuthPage'
+import { createBrowserRouter } from 'react-router-dom';
+import LandingPage from '../features/landing/pages/LandingPage';
+import AuthPage from '../features/auth/pages/AuthPage';
+import VerifyEmailPage from '../features/auth/pages/VerifyEmailPage';
 
 const router = createBrowserRouter([
   {
@@ -16,6 +17,11 @@ const router = createBrowserRouter([
   {
     path: '/register',
     element: <AuthPage mode="register" />
+  }, 
+
+  {
+    path: '/verify-email',
+    element: <VerifyEmailPage />,
   }
 ])
 
