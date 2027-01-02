@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 import {
   Eye,
   EyeOff,
@@ -9,25 +10,88 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+import { useAuth } from "../../../app/providers/AuthProvider";
+
 function AuthForm({ mode = "login" }) {
-  // Determine whether the current mode is login or registration.
   const isLogin = mode === "login";
+  const navigate = useNavigate();
 
-  // Control password visibility.
+  const { login, register } = useAuth();
+
+  // Form data.
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  // UI states.
   const [showPassword, setShowPassword] = useState(false);
-
-  // Control confirm password visibility.
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  // Form submission will be implemented later with backend APIs.
-  const handleSubmit = (e) => {
+  // Update form fields.
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
+
+    // Clear previous error when the user edits the form.
+    if (error) {
+      setError("");
+    }
+  };
+
+  // Submit authentication form.
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setError("");
+
+    // Validate password confirmation during registration.
+    if (!isLogin && formData.password !== formData.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      if (isLogin) {
+        await login({
+          email: formData.email,
+          password: formData.password,
+        });
+      } else {
+        await register({
+          fullName: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+        });
+      }
+
+      // Temporary destination until the dashboard is implemented.
+      navigate("/", { replace: true });
+    } catch (err) {
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        "Something went wrong. Please try again.";
+
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="w-full max-w-md">
       {/* Heading */}
-
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {isLogin ? "Welcome back!" : "Create your account"}
@@ -42,7 +106,7 @@ function AuthForm({ mode = "login" }) {
 
       {/* Authentication Form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Full Name — Registration Only */}
+        {/* Full Name */}
         {!isLogin && (
           <div>
             <label
@@ -62,9 +126,12 @@ function AuthForm({ mode = "login" }) {
                 id="fullName"
                 name="fullName"
                 type="text"
+                value={formData.fullName}
+                onChange={handleChange}
                 placeholder="Enter your full name"
                 autoComplete="name"
                 required
+                disabled={isSubmitting}
                 className="
                   h-12 w-full rounded-xl
                   border border-border bg-surface
@@ -73,6 +140,7 @@ function AuthForm({ mode = "login" }) {
                   outline-none transition-all duration-200
                   focus:border-primary focus:ring-4
                   focus:ring-primary/10
+                  disabled:cursor-not-allowed disabled:opacity-60
                 "
               />
             </div>
@@ -98,9 +166,12 @@ function AuthForm({ mode = "login" }) {
               id="email"
               name="email"
               type="email"
+              value={formData.email}
+              onChange={handleChange}
               placeholder="you@example.com"
               autoComplete="email"
               required
+              disabled={isSubmitting}
               className="
                 h-12 w-full rounded-xl
                 border border-border bg-surface
@@ -109,6 +180,7 @@ function AuthForm({ mode = "login" }) {
                 outline-none transition-all duration-200
                 focus:border-primary focus:ring-4
                 focus:ring-primary/10
+                disabled:cursor-not-allowed disabled:opacity-60
               "
             />
           </div>
@@ -148,9 +220,12 @@ function AuthForm({ mode = "login" }) {
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
+              value={formData.password}
+              onChange={handleChange}
               placeholder="Enter your password"
               autoComplete={isLogin ? "current-password" : "new-password"}
               required
+              disabled={isSubmitting}
               className="
                 h-12 w-full rounded-xl
                 border border-border bg-surface
@@ -159,6 +234,7 @@ function AuthForm({ mode = "login" }) {
                 outline-none transition-all duration-200
                 focus:border-primary focus:ring-4
                 focus:ring-primary/10
+                disabled:cursor-not-allowed disabled:opacity-60
               "
             />
 
@@ -166,6 +242,7 @@ function AuthForm({ mode = "login" }) {
               type="button"
               onClick={() => setShowPassword((current) => !current)}
               aria-label={showPassword ? "Hide password" : "Show password"}
+              disabled={isSubmitting}
               className="
                 absolute right-3 top-1/2
                 -translate-y-1/2 rounded-lg p-2
@@ -179,7 +256,7 @@ function AuthForm({ mode = "login" }) {
           </div>
         </div>
 
-        {/* Confirm Password — Registration Only */}
+        {/* Confirm Password */}
         {!isLogin && (
           <div>
             <label
@@ -199,9 +276,12 @@ function AuthForm({ mode = "login" }) {
                 id="confirmPassword"
                 name="confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
+                value={formData.confirmPassword}
+                onChange={handleChange}
                 placeholder="Re-enter your password"
                 autoComplete="new-password"
                 required
+                disabled={isSubmitting}
                 className="
                   h-12 w-full rounded-xl
                   border border-border bg-surface
@@ -210,6 +290,7 @@ function AuthForm({ mode = "login" }) {
                   outline-none transition-all duration-200
                   focus:border-primary focus:ring-4
                   focus:ring-primary/10
+                  disabled:cursor-not-allowed disabled:opacity-60
                 "
               />
 
@@ -223,6 +304,7 @@ function AuthForm({ mode = "login" }) {
                     ? "Hide confirm password"
                     : "Show confirm password"
                 }
+                disabled={isSubmitting}
                 className="
                   absolute right-3 top-1/2
                   -translate-y-1/2 rounded-lg p-2
@@ -241,9 +323,24 @@ function AuthForm({ mode = "login" }) {
           </div>
         )}
 
+        {/* API / Validation Error */}
+        {error && (
+          <div
+            role="alert"
+            className="
+              rounded-xl border border-red-500/20
+              bg-red-500/10 px-4 py-3
+              text-sm text-red-600 dark:text-red-400
+            "
+          >
+            {error}
+          </div>
+        )}
+
         {/* Submit Button */}
         <button
           type="submit"
+          disabled={isSubmitting}
           className="
             flex h-12 w-full items-center
             justify-center gap-2 rounded-xl
@@ -257,10 +354,20 @@ function AuthForm({ mode = "login" }) {
             focus-visible:outline-2
             focus-visible:outline-offset-4
             focus-visible:outline-primary
+            disabled:cursor-not-allowed
+            disabled:opacity-60
+            disabled:hover:translate-y-0
           "
         >
-          {isLogin ? "Sign In" : "Create Account"}
-          <ArrowRight size={18} />
+          {isSubmitting
+            ? isLogin
+              ? "Signing In..."
+              : "Creating Account..."
+            : isLogin
+              ? "Sign In"
+              : "Create Account"}
+
+          {!isSubmitting && <ArrowRight size={18} />}
         </button>
       </form>
 
