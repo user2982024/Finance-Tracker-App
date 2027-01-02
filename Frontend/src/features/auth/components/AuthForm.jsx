@@ -27,6 +27,7 @@ function AuthForm({ mode = "login" }) {
   return (
     <div className="w-full max-w-md">
       {/* Heading */}
+
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {isLogin ? "Welcome back!" : "Create your account"}
