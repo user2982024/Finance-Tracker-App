@@ -134,12 +134,19 @@ function AuthForm({ mode = "login" }) {
       setIsSubmitting(true);
 
       if (isLogin) {
-        await login({
+        const response = await login({
           email: formData.email.trim(),
           password: formData.password,
         });
 
         toast.success("Welcome back! Login successful.");
+
+        const authenticatedUser = response?.data?.user;
+
+        navigate(
+          authenticatedUser?.isEmailVerified ? "/dashboard" : "/verify-email",
+          { replace: true },
+        );
       } else {
         const response = await register({
           fullName: formData.fullName.trim(),
@@ -167,11 +174,7 @@ function AuthForm({ mode = "login" }) {
             { duration: 6000 },
           );
         }
-      }
 
-      if (isLogin) {
-        navigate("/", { replace: true });
-      } else {
         navigate("/verify-email", { replace: true });
       }
     } catch (err) {

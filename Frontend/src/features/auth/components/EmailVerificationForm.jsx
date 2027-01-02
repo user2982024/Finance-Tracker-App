@@ -70,7 +70,7 @@ function EmailVerificationForm() {
 
       toast.success("Email verified successfully! Welcome to Finance Tracker.");
 
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       const message =
         err.response?.data?.message ||
